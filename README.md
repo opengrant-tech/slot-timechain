@@ -1,3 +1,5 @@
+![slot-timechain — every Solana slot is an ownable asset](docs/banner.svg)
+
 # slot-timechain
 
 **Every Solana slot is an ownable asset.**
