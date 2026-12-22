@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: syntax check
+        run: |
+          node --check tests/devnet-test.js
+          node --check tests/tax-test.js
+          node --check client/slot-client.js
+      - name: client unit checks
+        run: |
+          npm i --no-save @solana/web3.js@1
+          node -e "const s=require('./client/slot-client.js'); const p=s.slotPda(535583580).toBase58(); if(p!=='CYYNRbWdVa3qfP7orA21HPJcyJs5AZT1qwCTfNWZyKvV') throw new Error(p); if(s.oneYearTax(50000000n)!==2500000n) throw new Error('tax'); console.log('client ok')"
