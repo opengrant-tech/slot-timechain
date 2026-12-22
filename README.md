@@ -8,6 +8,7 @@
 [![network](https://img.shields.io/badge/network-Solana%20devnet-9945FF)](https://explorer.solana.com/address/56fcWxqZ5HQ2sZsdgy1AxcxxsfMKWvEgH6xGNJPiEcz1?cluster=devnet)
 [![tests](https://img.shields.io/badge/tests-20%2F20%20passing-brightgreen)](tests/devnet-test.js)
 [![program](https://img.shields.io/badge/program-solana--program%204-000000)](https://crates.io/crates/solana-program)
+[![ci](https://github.com/opengrant-tech/slot-timechain/actions/workflows/ci.yml/badge.svg)](https://github.com/opengrant-tech/slot-timechain/actions/workflows/ci.yml)
 
 Solana produces a slot roughly every 400 ms — **216,000 a day, 78.84 million a year**. Each one is
 unique: its own blockhash, its own timestamp, its own history. `slot-timechain` turns each slot into a
@@ -23,6 +24,8 @@ No oracle. No admin. No governance. The owner's own price is the only signal.
 **Devnet program:** `56fcWxqZ5HQ2sZsdgy1AxcxxsfMKWvEgH6xGNJPiEcz1` · **Live demo:** <https://www.opengrant.tech/slot>
 
 > Experimental devnet software. Not audited. Do not deploy to mainnet with real funds without an independent audit.
+
+![slot-timechain client — live devnet slot grid, deed panel, buy](docs/demo.gif)
 
 ---
 
@@ -88,6 +91,22 @@ Invariant: `lamports == rent_exempt_min(80) + escrow`.
 
 Instruction encodings, error codes, PDA derivation and the runtime ordering rule:
 [`docs/PROTOCOL.md`](docs/PROTOCOL.md) · design notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+### Compute units, measured on devnet
+
+`getTransaction.meta.computeUnitsConsumed` from real devnet transactions of the program (Dec 2026):
+
+| # | instruction | CU | notes |
+|---|---|---:|---|
+| 5 | `settle` | **2,835 – 2,840** | permissionless keeper |
+| 3 | `topup` | **4,265 – 4,270** | one system transfer |
+| 2 | `revalue` | **3,480 – 11,149** | escrow refund vs. top-up path |
+| 1 | `buy` | **8,845** | 3 transfers + escrow move + write |
+| 0 | `claim` | **10,041 – 16,041** | first claim also creates the treasury PDA |
+| 4 | `seize` | — | not exercised on devnet yet |
+
+A 60 M CU block fits ~6,800 `buy`s or ~6,000 `claim`s — the program is nowhere near a compute
+bottleneck.
 
 ---
 
