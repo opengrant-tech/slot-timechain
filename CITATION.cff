@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this program or its tests, cite the repository."
+title: "slot-timechain — a Harberger-taxed Solana slot timechain"
+authors:
+  - name: opengrant
+    alias: opengrant
+type: software
+license: MIT
+version: 0.1.0
+date-released: 2026-12-22
+repository-code: https://github.com/opengrant-tech/slot-timechain
+url: https://www.opengrant.tech/slot

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in slot-timechain is broken
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For security issues use the Security tab (private advisory), not this form.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact instruction / command / output if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: device / OS / toolchain versions
