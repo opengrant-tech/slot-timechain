@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>slot — Solana's timechain (devnet)</title>
+<meta name="description" content="Every 400ms Solana mints a new slot. Claim one, name your price, anyone can buy it — a Harberger-taxed timechain. Devnet demo.">
+<link rel="stylesheet" href="/site.css?v=slot1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23d81f2a'/><path d='M10 23V9h7.6c3.4 0 5.4 1.9 5.4 4.8s-2 4.9-5.4 4.9H14V23z' fill='%23fff'/></svg>">
+<style>
+body{font-size:15px;line-height:1.55}
+.top,.top .edge{height:52px}
+.mast{padding:30px 0 0}
+.mast h1{font-size:30px;letter-spacing:-.03em;margin:0;font-weight:700}
+.mast p{color:var(--ink-2);margin:6px 0 0;max-width:64ch;font-size:14px}
+.clock{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:22px 0 16px;border-bottom:1px solid var(--line-2)}
+.clock .num{font:700 56px/0.95 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.clock .meta{font:12.5px var(--mono);color:var(--ink-3);padding-bottom:8px}
+.clock .meta b{color:var(--ink)}
+.wallet{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0 0;font:12.5px var(--mono);color:var(--ink-2)}
+.wallet button{border:1px solid var(--line-3);background:#fff;border-radius:6px;padding:6px 11px;font:600 12px var(--sans);cursor:pointer}
+.wallet button:hover{border-color:var(--accent);color:var(--accent)}
+.wallet .me{color:var(--ink);font-family:var(--mono)}
+h2{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 span{letter-spacing:0;text-transform:none;font:12px var(--mono);color:var(--ink-3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(27px,1fr));gap:4px}
+.cell{aspect-ratio:1;border:1px solid var(--line-2);border-radius:3px;background:#fff;cursor:pointer;position:relative}
+.cell:hover{border-color:var(--ink-3)}
+.cell.c{background:var(--accent);border-color:var(--accent)}
+.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+.card{border:1px solid var(--line-2);border-radius:10px;padding:18px 20px;margin:16px 0 0;background:var(--panel)}
+.card .hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.card .hd .n{font:700 26px var(--mono);letter-spacing:-.02em}
+.card .hd .t{font:12px var(--mono);color:var(--ink-3)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 26px;margin:12px 0 4px}
+.kv div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0;font-size:13px}
+.kv b{font:12.5px var(--mono);font-weight:600;text-align:right;word-break:break-all}
+.kv .k{color:var(--ink-3)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.acts label{display:flex;flex-direction:column;gap:3px;font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.acts input{border:0;border-bottom:1px solid var(--line-3);background:transparent;padding:5px 0;font:14px var(--mono);color:var(--ink);outline:none;width:110px;border-radius:0}
+.acts input:focus{border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 13px var(--sans);padding:8px 15px;cursor:pointer}
+.btn:hover{background:var(--accent-2)}
+.btn.gh{background:#fff;color:var(--ink);border:1px solid var(--line-3)}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{margin-top:12px;font:12px var(--mono);color:var(--ink-2);word-break:break-all}
+.msg.ok{color:#0a7d4f}.msg.err{color:var(--accent)}
+.empty{color:var(--ink-3);font-size:13.5px}
+.claimed-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font:12px var(--mono)}
+.claimed-list a{border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;color:var(--ink-2)}
+.claimed-list a:hover{border-color:var(--accent);color:var(--accent)}
+footer.site{margin-top:34px;padding:16px 0 30px;border-top:1px solid var(--line);color:var(--ink-3);font:11.5px var(--mono)}
+@media(max-width:640px){.clock .num{font-size:40px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="edge">
+  <a class="brand" href="/"><svg width="20" height="20" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#d81f2a"/><path d="M10 23V9h7.6c3.4 0 5.4 1.9 5.4 4.8s-2 4.9-5.4 4.9H14V23z" fill="#ffffff"/></svg>open<span>grant</span></a>
+  <nav class="nav"><a href="/slot" aria-current="page">Slot</a><a href="/pqphone">PQ phone</a></nav>
+</div></div>
+
+<div class="edge">
+  <div class="mast">
+    <h1>slot — Solana's timechain</h1>
+    <p>Every 400ms Solana mints a new slot. Claim one, name your price, and anyone can buy it from you — a 5%/yr Harberger tax keeps it honest. Devnet demo.</p>
+  </div>
+
+  <div class="clock">
+    <div class="num" id="slotnum">—</div>
+    <div class="meta">slot · block height <b id="bh">—</b> · <b id="clocktime">—</b> UTC · <b>2.5 slots/s</b> · <b id="ct" style="color:var(--accent)">0</b> claimed</div>
+  </div>
+
+  <div class="wallet" id="wal">
+    <button id="bDemo">Create devnet wallet</button>
+    <button id="bPhantom" hidden>Connect Phantom</button>
+    <span id="wstat">no wallet</span>
+  </div>
+
+  <h2>last 96 slots <span id="range">—</span></h2>
+  <div class="grid" id="grid"></div>
+  <div class="claimed-list" id="cl"></div>
+
+  <section class="card" id="detail"><div class="empty">Pick a slot above to see its deed, price and tax.</div></section>
+
+  <footer class="site">program 56fcWxqZ5HQ2sZsdgy1AxcxxsfMKWvEgH6xGNJPiEcz1 · Solana devnet · tax 5%/yr · sale fee 2% · claim fee 0.005 SOL · buy = price + 2% fee</footer>
+</div>
+
+<script src="/slot/web3.js"></script>
+<script>
+const PROGRAM = new solanaWeb3.PublicKey('56fcWxqZ5HQ2sZsdgy1AxcxxsfMKWvEgH6xGNJPiEcz1');
+const TREASURY = solanaWeb3.PublicKey.findProgramAddressSync([new TextEncoder().encode('treasury')], PROGRAM)[0];
+const SOL = 1000000000n;
+const E = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = (s) => s ? s.slice(0, 4) + '…' + s.slice(-4) : '—';
+const solOf = (l) => (Number(l) / 1e9).toLocaleString('en-US', {maximumFractionDigits: 6});
+const u64 = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return b; };
+const slotPda = (n) => solanaWeb3.PublicKey.findProgramAddressSync([new TextEncoder().encode('slot'), u64(n)], PROGRAM)[0];
+const ixData = (tag, slot, arg) => { const b = new Uint8Array(17); b[0] = tag; b.set(u64(slot), 1); b.set(u64(arg), 9); return b; };
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
+const b64dec = (s) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+
+let W = null;          // {pub: PublicKey, kp: Keypair|null, kind}
+let current = null;    // current slot number
+let selected = null;   // selected slot n
+let detail = null;
+let claimed = {};
+let busy = false;
+
+// ---------- wallet ----------
+function saveKey(kp) { localStorage.setItem('slot_demo_key', b64(kp.secretKey)); }
+function loadKey() {
+  const s = localStorage.getItem('slot_demo_key');
+  if (!s) return null;
+  try { return solanaWeb3.Keypair.fromSecretKey(b64dec(s)); } catch (e) { return null; }
+}
+function setWallet(kp) {
+  W = { pub: kp.publicKey, kp, kind: 'demo' };
+  document.getElementById('wstat').innerHTML = 'demo wallet <span class="me">' + kp.publicKey.toBase58() + '</span>';
+  renderDetail();
+}
+function initWallet() {
+  const kp = loadKey();
+  if (kp) setWallet(kp);
+  if (window.solana && window.solana.isPhantom) {
+    const b = document.getElementById('bPhantom'); b.hidden = false;
+    b.onclick = async () => {
+      const r = await window.solana.connect();
+      W = { pub: r.publicKey, kp: null, kind: 'phantom' };
+      document.getElementById('wstat').innerHTML = 'phantom <span class="me">' + r.publicKey.toBase58() + '</span>';
+      renderDetail();
+    };
+  }
+  document.getElementById('bDemo').onclick = async () => {
+    const kp = loadKey() || solanaWeb3.Keypair.generate();
+    saveKey(kp); setWallet(kp);
+    await doFaucet();
+  };
+}
+async function doFaucet() {
+  if (!W) return;
+  const r = await fetch('/slot/api/faucet?pubkey=' + W.pub.toBase58());
+  const j = await r.json();
+  if (j.signature) say('faucet 0.05 SOL → ' + j.signature, 'ok');
+  else say('faucet: ' + (j.error || 'failed'), 'err');
+}
+
+// ---------- tx ----------
+async function submit(keys, tag, slot, arg) {
+  if (!W) { say('create a wallet first', 'err'); return false; }
+  if (busy) return false;
+  busy = true;
+  try {
+    const br = await fetch('/slot/api/blockhash', {method: 'POST'});
+    const bh = await br.json();
+    if (!bh.blockhash) throw new Error('blockhash: ' + JSON.stringify(bh));
+    const tx = new solanaWeb3.Transaction();
+    tx.recentBlockhash = bh.blockhash;
+    tx.feePayer = W.pub;
+    tx.add(new solanaWeb3.TransactionInstruction({programId: PROGRAM, keys, data: ixData(tag, slot, arg)}));
+    let raw;
+    if (W.kp) { tx.sign(W.kp); raw = tx.serialize(); }
+    else { const signed = await window.solana.signTransaction(tx); raw = signed.serialize(); }
+    const r = await fetch('/slot/api/send', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({tx: b64(raw)})});
+    const j = await r.json();
+    if (j.signature) { selected = slot; await new Promise(r => setTimeout(r, 1300)); await loadSlot(slot); await loadRecent(); say('sent ' + j.signature, 'ok'); return true; }
+    say('error: ' + (j.error || JSON.stringify(j)), 'err');
+    return false;
+  } catch (e) { say('error: ' + String(e.message || e), 'err'); return false; }
+  finally { busy = false; }
+}
+
+function say(t, cls) {
+  const m = document.getElementById('msg');
+  if (m) { m.className = 'msg ' + (cls || ''); m.textContent = t; }
+}
+
+// ---------- live ----------
+async function tick() {
+  try {
+    const j = await (await fetch('/slot/api/live')).json();
+    if (j.slot) {
+      current = j.slot;
+      document.getElementById('slotnum').textContent = Number(j.slot).toLocaleString('en-US');
+      document.getElementById('bh').textContent = Number(j.blockHeight || 0).toLocaleString('en-US');
+      document.getElementById('clocktime').textContent = new Date((j.time || 0) * 1000).toISOString().slice(11, 19);
+    }
+  } catch (e) {}
+}
+async function loadRecent() {
+  try {
+    const j = await (await fetch('/slot/api/recent?n=96')).json();
+    claimed = {};
+    (j.slots || []).forEach(s => { if (s.claimed) claimed[s.n] = s; });
+    const g = document.getElementById('grid');
+    g.innerHTML = (j.slots || []).map(s =>
+      `<div class="cell${s.claimed ? ' c' : ''}${s.n === selected ? ' sel' : ''}" data-n="${s.n}" title="slot ${s.n}${s.claimed ? ' · ' + solOf(s.price) + ' SOL' : ' · unclaimed'}"></div>`).join('');
+    g.querySelectorAll('.cell').forEach(c => c.onclick = () => loadSlot(Number(c.dataset.n)));
+    document.getElementById('range').textContent = (j.slots && j.slots.length) ? (j.slots[0].n + ' → ' + j.slots[j.slots.length - 1].n) : '—';
+    document.getElementById('ct').textContent = String(j.claimedTotal ?? 0);
+  } catch (e) {}
+}
+async function loadClaimed() {
+  try {
+    const j = await (await fetch('/slot/api/claimed')).json();
+    const el = document.getElementById('cl');
+    const arr = (j.claimed || []).slice().sort((a, b) => b.slot - a.slot);
+    el.innerHTML = arr.length ? arr.map(x => `<a href="javascript:void 0" data-n="${x.slot}">#${Number(x.slot).toLocaleString('en-US')} · ${solOf(x.price)} SOL</a>`).join('') : '';
+    el.querySelectorAll('a').forEach(a => a.onclick = () => loadSlot(Number(a.dataset.n)));
+  } catch (e) {}
+}
+
+// ---------- detail ----------
+async function loadSlot(n) {
+  selected = n;
+  document.querySelectorAll('.cell').forEach(c => c.classList.toggle('sel', Number(c.dataset.n) === n));
+  try {
+    detail = await (await fetch('/slot/api/slot?n=' + n)).json();
+    renderDetail();
+  } catch (e) {}
+}
+
+function renderDetail() {
+  const el = document.getElementById('detail');
+  if (!detail) return;
+  const d = detail;
+  const mine = W && d.claimed && d.owner === W.pub.toBase58();
+  const t = d.blockTime ? new Date(d.blockTime * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : '—';
+  let acts = '';
+  if (!d.claimed) {
+    acts = `<div class="acts">
+      <label>price (SOL)<input id="p1" value="0.05" inputmode="decimal"></label>
+      <button class="btn" id="aClaim">Claim slot</button></div>`;
+  } else if (mine) {
+    acts = `<div class="acts">
+      <label>new price (SOL)<input id="p2" value="${solOf(d.price)}" inputmode="decimal"></label>
+      <button class="btn" id="aRev">Revalue</button>
+      <label>topup (SOL)<input id="p3" value="0.01" inputmode="decimal"></label>
+      <button class="btn gh" id="aTop">Topup</button>
+      <button class="btn gh" id="aSettle">Settle tax</button></div>`;
+  } else {
+    acts = `<div class="acts">
+      <label>your new price (SOL)<input id="p4" value="${solOf(d.price)}" inputmode="decimal"></label>
+      <button class="btn" id="aBuy">Buy for ${solOf(d.price)} SOL</button>
+      ${d.delinquent ? '<button class="btn gh" id="aSeize">Seize (delinquent)</button>' : ''}</div>`;
+  }
+  el.innerHTML = `
+    <div class="hd"><span class="n">slot #${Number(d.n).toLocaleString('en-US')}</span>
+      <span class="t">${E(t)}${d.blockhash ? ' · ' + E(d.blockhash.slice(0, 16)) + '…' : ''}</span></div>
+    <div class="kv">
+      <div><span class="k">owner</span><b>${d.claimed ? E(mine ? 'you' : short(d.owner)) : 'unclaimed'}</b></div>
+      <div><span class="k">price</span><b>${d.claimed ? solOf(d.price) + ' SOL' : '—'}</b></div>
+      <div><span class="k">escrow (tax)</span><b>${d.claimed ? solOf(d.escrow) + ' SOL' : '—'}</b></div>
+      <div><span class="k">tax due now</span><b>${d.claimed ? (d.taxDue || 0) + ' lamports' : '—'}</b></div>
+      <div><span class="k">pda</span><b>${E(short(d.pda))}</b></div>
+      <div><span class="k">claimed at</span><b>${d.claimed && d.claimedAt ? new Date(d.claimedAt * 1000).toISOString().slice(0, 16).replace('T', ' ') : '—'}</b></div>
+    </div>
+    ${acts}
+    <div class="msg" id="msg"></div>`;
+
+  if (document.getElementById('aClaim')) {
+    document.getElementById('aClaim').onclick = () => {
+      const price = Math.round(parseFloat(document.getElementById('p1').value) * 1e9);
+      if (!price || price <= 0) return say('enter a price', 'err');
+      submit([
+        {pubkey: W.pub, isSigner: true, isWritable: true},
+        {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+        {pubkey: TREASURY, isSigner: false, isWritable: true},
+        {pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false},
+      ], 0, d.n, price);
+    };
+  }
+  if (document.getElementById('aRev')) {
+    document.getElementById('aRev').onclick = () => {
+      const np = Math.round(parseFloat(document.getElementById('p2').value) * 1e9);
+      if (!np || np <= 0) return say('enter a price', 'err');
+      submit([
+        {pubkey: W.pub, isSigner: true, isWritable: true},
+        {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+        {pubkey: TREASURY, isSigner: false, isWritable: true},
+        {pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false},
+      ], 2, d.n, np);
+    };
+    document.getElementById('aTop').onclick = () => {
+      const amt = Math.round(parseFloat(document.getElementById('p3').value) * 1e9);
+      if (!amt || amt <= 0) return say('enter an amount', 'err');
+      submit([
+        {pubkey: W.pub, isSigner: true, isWritable: true},
+        {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+        {pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false},
+      ], 3, d.n, amt);
+    };
+    document.getElementById('aSettle').onclick = () => {
+      submit([
+        {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+        {pubkey: TREASURY, isSigner: false, isWritable: true},
+      ], 5, d.n, 0);
+    };
+  }
+  if (document.getElementById('aBuy')) {
+    document.getElementById('aBuy').onclick = () => {
+      const np = Math.round(parseFloat(document.getElementById('p4').value) * 1e9);
+      if (!np || np <= 0) return say('enter your new price', 'err');
+      submit([
+        {pubkey: W.pub, isSigner: true, isWritable: true},
+        {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+        {pubkey: new solanaWeb3.PublicKey(d.owner), isSigner: false, isWritable: true},
+        {pubkey: TREASURY, isSigner: false, isWritable: true},
+        {pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false},
+      ], 1, d.n, np);
+    };
+    if (document.getElementById('aSeize')) {
+      document.getElementById('aSeize').onclick = () => {
+        const np = Math.round(parseFloat(document.getElementById('p4').value) * 1e9);
+        if (!np || np <= 0) return say('enter your new price', 'err');
+        submit([
+          {pubkey: W.pub, isSigner: true, isWritable: true},
+          {pubkey: slotPda(d.n), isSigner: false, isWritable: true},
+          {pubkey: TREASURY, isSigner: false, isWritable: true},
+          {pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false},
+        ], 4, d.n, np);
+      };
+    }
+  }
+}
+
+// ---------- boot ----------
+initWallet();
+tick(); setInterval(tick, 1000);
+loadRecent(); setInterval(loadRecent, 1500);
+loadClaimed(); setInterval(loadClaimed, 8000);
+if (location.hash) { const n = Number(location.hash.slice(1)); if (n) loadSlot(n); }
+</script>
+</body>
+</html>
